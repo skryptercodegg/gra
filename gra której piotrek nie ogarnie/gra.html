@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Gra skakanie</title>
+
+<style>
+body {
+    margin: 0;
+    background: black;
+    font-family: Arial;
+    color: white;
+    overflow: hidden;
+}
+
+#hud {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    font-size: 20px;
+}
+
+/* GRA */
+#game {
+    width: 800px;
+    height: 300px;
+    margin: 80px auto;
+    position: relative;
+    overflow: hidden;
+    border: 2px solid white;
+    background-image: url("tlo.png");
+    background-size: cover;
+}
+
+/* GRACZ */
+#player {
+    width: 50px;
+    height: 50px;
+    position: absolute;
+    bottom: 0;
+    left: 50px;
+    background-image: url("player.png");
+    background-size: cover;
+}
+
+/* KLOCKI */
+.klocek {
+    width: 40px;
+    height: 60px;
+    position: absolute;
+    bottom: 0;
+    background-size: cover;
+}
+
+#klocek1 { background-image: url("klocek1.png"); }
+#klocek2 { background-image: url("klocek2.png"); }
+#klocek3 { background-image: url("klocek3.png"); }
+#klocek4 { background-image: url("klocek4.png"); }
+
+/* LATAJĄCY */
+#flying {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    top: 120px;
+    background-image: url("latajacy.png");
+    background-size: cover;
+}
+
+/* DRUGI LATAJĄCY */
+#flying2 {
+    width: 40px;
+    height: 40px;
+    position: absolute;
+    top: 180px;
+    background-image: url("latajacy2.png");
+    background-size: cover;
+}
+
+/* SAMOCHÓD */
+#car {
+    width: 80px;
+    height: 40px;
+    position: absolute;
+    bottom: 0;
+    left: -200px;
+    background-image: url("car.png");
+    background-size: cover;
+}
+</style>
+</head>
+
+<body>
+
+<div id="hud">Punkty: <span id="score">0</span></div>
+
+<div id="game">
+    <div id="player"></div>
+
+    <div id="klocek1" class="klocek"></div>
+    <div id="klocek2" class="klocek"></div>
+    <div id="klocek3" class="klocek"></div>
+    <div id="klocek4" class="klocek"></div>
+
+    <div id="flying"></div>
+    <div id="flying2"></div>
+    <div id="car"></div>
+</div>
+
+<script>
+const player = document.getElementById("player");
+
+const klocki = [
+    document.getElementById("klocek1"),
+    document.getElementById("klocek2"),
+    document.getElementById("klocek3"),
+    document.getElementById("klocek4")
+];
+
+const flying = document.getElementById("flying");
+const flying2 = document.getElementById("flying2");
+const car = document.getElementById("car");
+
+const scoreEl = document.getElementById("score");
+
+let score = 0;
+let speed = 5;
+
+let jumping = false;
+let velocity = 0;
+let gravity = 0.8;
+let jumpPower = 15;
+
+/* NOWE */
+let carActive = false;
+let shakeTime = 0;
+
+/* START */
+player.style.bottom = "0px";
+
+klocki.forEach((k, i) => {
+    k.style.left = (900 + i * 250) + "px";
+});
+
+flying.style.left = "1000px";
+flying2.style.left = "1300px";
+
+/* SKOK */
+document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && !jumping) {
+        jumping = true;
+        velocity = jumpPower;
+    }
+});
+
+/* LOOP */
+function loop() {
+
+    /* SPAWN SAMOCHODU */
+    if (score >= 1000) {
+        carActive = true;
+    }
+
+    let bottom = parseFloat(getComputedStyle(player).bottom);
+
+    /* SKOK */
+    if (jumping) {
+        bottom += velocity;
+        velocity -= gravity;
+
+        if (bottom <= 0) {
+            bottom = 0;
+            jumping = false;
+        }
+
+        player.style.bottom = bottom + "px";
+    }
+
+    /* KLOCKI */
+    klocki.forEach(k => {
+        let left = parseFloat(k.style.left);
+        left -= speed;
+
+        if (left < -60) {
+            left = 900 + Math.random() * 300;
+            score++;
+        }
+
+        k.style.left = left + "px";
+
+        if (left < 100 && left > 50 && bottom < 60) {
+            alert("Przegrałeś! Wynik: " + score);
+            location.reload();
+        }
+    });
+
+    /* LATAJĄCY 1 */
+    let fl = parseFloat(flying.style.left);
+    fl -= speed + 2;
+
+    if (fl < -60) {
+        fl = 1000 + Math.random() * 300;
+        flying.style.top = (60 + Math.random() * 140) + "px";
+        score += 2;
+    }
+
+    flying.style.left = fl + "px";
+
+    /* LATAJĄCY 2 */
+    let fl2 = parseFloat(flying2.style.left);
+    fl2 -= speed + 1;
+
+    if (fl2 < -60) {
+        fl2 = 1200 + Math.random() * 300;
+    }
+
+    flying2.style.left = fl2 + "px";
+
+    let ft = parseFloat(flying.style.top);
+    let ft2 = parseFloat(flying2.style.top);
+
+    /* SAMOCHÓD */
+    let carLeft = parseFloat(car.style.left) || -200;
+
+    if (carActive) {
+        carLeft += speed + 3;
+        car.style.left = carLeft + "px";
+    }
+
+    /* KOLIZJA AUTO vs LATAJĄCY */
+    if (
+        carActive &&
+        carLeft + 80 > fl &&
+        carLeft < fl + 40 &&
+        0 < ft + 40 &&
+        40 > ft
+    ) {
+        shakeTime = 20;
+        alert("🚗💥 GOOD END!");
+        location.reload();
+    }
+
+    /* KOLIZJA GRACZA */
+    if (
+        fl < 100 &&
+        fl > 50 &&
+        bottom + 50 > ft &&
+        bottom < ft + 40
+    ) {
+        alert("Uderzenie! Wynik: " + score);
+        location.reload();
+    }
+
+    /* PUNKTY */
+    scoreEl.innerText = score;
+
+    /* TRUDNOŚĆ */
+    if (score % 100 === 0 && score !== 0) {
+        speed += 0.5;
+        jumpPower += 1;
+    }
+
+    /* SCREEN SHAKE */
+    if (shakeTime > 0) {
+        shakeTime--;
+        document.body.style.transform =
+            `translate(${Math.random()*10-5}px, ${Math.random()*10-5}px)`;
+    } else {
+        document.body.style.transform = "translate(0,0)";
+    }
+
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
